@@ -15,7 +15,10 @@ public static class DependencyInjection
     {
         services.AddDataAccessServices(configuration);
 
-        services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
+        services.AddOptions<JwtOptions>()
+            .BindConfiguration(JwtOptions.SectionName)
+            .Validate(options => options.IsSecretKeyValid(out _), "Jwt:SecretKey eksik, 32 karakterden kısa veya güvensiz varsayılan değer içeriyor.")
+            .ValidateOnStart();
 
         services.AddSingleton<IWordEvaluator, WordEvaluator>();
         services.AddScoped<IAuthService, AuthService>();

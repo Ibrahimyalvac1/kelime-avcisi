@@ -14,6 +14,7 @@ public class GameService : IGameService
     private readonly IGenericRepository<Word> _wordRepository;
     private readonly IGameSessionRepository _sessionRepository;
     private readonly IGenericRepository<Guess> _guessRepository;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly UserManager<AppUser> _userManager;
     private readonly IWordEvaluator _wordEvaluator;
 
@@ -21,12 +22,14 @@ public class GameService : IGameService
         IGenericRepository<Word> wordRepository,
         IGameSessionRepository sessionRepository,
         IGenericRepository<Guess> guessRepository,
+        IUnitOfWork unitOfWork,
         UserManager<AppUser> userManager,
         IWordEvaluator wordEvaluator)
     {
         _wordRepository = wordRepository;
         _sessionRepository = sessionRepository;
         _guessRepository = guessRepository;
+        _unitOfWork = unitOfWork;
         _userManager = userManager;
         _wordEvaluator = wordEvaluator;
     }
@@ -121,39 +124,53 @@ public class GameService : IGameService
             AttemptNumber = attemptNumber
         };
 
-        await _guessRepository.AddAsync(guess, cancellationToken);
-
         var isWon = resultCode == new string('G', GameConstants.WordLength);
         var isLost = !isWon && attemptNumber >= session.MaxAttempts;
 
-        if (isWon)
+        await _unitOfWork.BeginTransactionAsync(cancellationToken);
+        try
         {
-            session.Status = GameStatus.Won;
-            session.Score = (session.MaxAttempts - attemptNumber + 1) * 100;
-            session.CompletedAtUtc = DateTime.UtcNow;
-        }
-        else if (isLost)
-        {
-            session.Status = GameStatus.Lost;
-            session.Score = 0;
-            session.CompletedAtUtc = DateTime.UtcNow;
-        }
+            await _guessRepository.AddAsync(guess, cancellationToken);
 
-        await _sessionRepository.SaveChangesAsync(cancellationToken);
-
-        if (isWon || isLost)
-        {
-            var user = await _userManager.FindByIdAsync(userId);
-            if (user is not null)
+            if (isWon)
             {
-                user.GamesPlayed += 1;
-                if (isWon)
-                {
-                    user.GamesWon += 1;
-                    user.TotalScore += session.Score;
-                }
-                await _userManager.UpdateAsync(user);
+                session.Status = GameStatus.Won;
+                session.Score = (session.MaxAttempts - attemptNumber + 1) * 100;
+                session.CompletedAtUtc = DateTime.UtcNow;
             }
+            else if (isLost)
+            {
+                session.Status = GameStatus.Lost;
+                session.Score = 0;
+                session.CompletedAtUtc = DateTime.UtcNow;
+            }
+
+            if (isWon || isLost)
+            {
+                var user = await _userManager.FindByIdAsync(userId);
+                if (user is not null)
+                {
+                    user.GamesPlayed += 1;
+                    if (isWon)
+                    {
+                        user.GamesWon += 1;
+                        user.TotalScore += session.Score;
+                    }
+
+                    var updateResult = await _userManager.UpdateAsync(user);
+                    if (!updateResult.Succeeded)
+                    {
+                        throw new InvalidOperationException("Kullanıcı istatistikleri güncellenemedi.");
+                    }
+                }
+            }
+
+            await _unitOfWork.CommitTransactionAsync(cancellationToken);
+        }
+        catch
+        {
+            await _unitOfWork.RollbackTransactionAsync(cancellationToken);
+            throw;
         }
 
         return new GuessResultDto

@@ -43,9 +43,9 @@ builder.Services.AddAuthentication(options =>
             ValidateIssuerSigningKey = true,
             ValidIssuer = jwtOptions.Issuer,
             ValidAudience = jwtOptions.Audience,
-            IssuerSigningKey = !string.IsNullOrWhiteSpace(jwtOptions.SecretKey)
+            IssuerSigningKey = jwtOptions.IsSecretKeyValid(out _)
                 ? new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SecretKey))
-                : null,
+                : new SymmetricSecurityKey(new byte[32]),
             ClockSkew = TimeSpan.Zero
         };
     });
@@ -98,6 +98,11 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+
+if (!jwtOptions.IsSecretKeyValid(out var jwtValidationError))
+{
+    throw new InvalidOperationException(jwtValidationError);
+}
 
 await DbSeeder.SeedAsync(app.Services);
 

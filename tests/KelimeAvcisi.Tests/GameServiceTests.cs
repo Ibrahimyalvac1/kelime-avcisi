@@ -14,6 +14,7 @@ public class GameServiceTests
     private readonly Mock<IGenericRepository<Word>> _wordRepoMock = new();
     private readonly Mock<IGameSessionRepository> _sessionRepoMock = new();
     private readonly Mock<IGenericRepository<Guess>> _guessRepoMock = new();
+    private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly Mock<UserManager<AppUser>> _userManagerMock;
     private readonly WordEvaluator _wordEvaluator = new();
 
@@ -28,6 +29,7 @@ public class GameServiceTests
         _wordRepoMock.Object,
         _sessionRepoMock.Object,
         _guessRepoMock.Object,
+        _unitOfWorkMock.Object,
         _userManagerMock.Object,
         _wordEvaluator);
 
@@ -92,7 +94,7 @@ public class GameServiceTests
     }
 
     [Fact]
-    public async Task SubmitGuessAsync_WinningGuess_SetsWonStatusAndCalculatesScore()
+    public async Task SubmitGuessAsync_WinningGuess_SetsWonStatusAndCommitsTransaction()
     {
         var user = new AppUser { Id = "user-1", UserName = "oyuncu" };
         var session = new GameSession
@@ -127,5 +129,85 @@ public class GameServiceTests
         Assert.Equal(1, user.GamesPlayed);
         Assert.Equal(1, user.GamesWon);
         Assert.Equal(600, user.TotalScore);
+        _unitOfWorkMock.Verify(u => u.BeginTransactionAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _unitOfWorkMock.Verify(u => u.CommitTransactionAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task SubmitGuessAsync_SixthWrongGuess_SetsLostStatusAndRevealsTargetWord()
+    {
+        var user = new AppUser { Id = "user-1", UserName = "oyuncu" };
+        var existingGuesses = Enumerable.Range(1, 5)
+            .Select(i => new Guess { AttemptNumber = i, GuessText = "BURUN", ResultCode = "BBBBB" })
+            .ToList();
+
+        var session = new GameSession
+        {
+            Id = Guid.NewGuid(),
+            UserId = "user-1",
+            Word = new Word { Id = 1, Text = "KALEM" },
+            Status = GameStatus.InProgress,
+            MaxAttempts = 6,
+            Guesses = existingGuesses
+        };
+
+        _sessionRepoMock
+            .Setup(r => r.GetWithDetailsAsync(session.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(session);
+
+        _userManagerMock
+            .Setup(u => u.FindByIdAsync("user-1"))
+            .ReturnsAsync(user);
+
+        _userManagerMock
+            .Setup(u => u.UpdateAsync(user))
+            .ReturnsAsync(IdentityResult.Success);
+
+        var service = CreateService();
+        var result = await service.SubmitGuessAsync("user-1", session.Id, new GuessRequestDto { GuessText = "BURUN" });
+
+        Assert.Equal(GameStatus.Lost, result.Status);
+        Assert.Equal(0, result.Score);
+        Assert.Equal(0, result.RemainingAttempts);
+        Assert.Equal("KALEM", result.TargetWord);
+        Assert.Equal(1, user.GamesPlayed);
+        Assert.Equal(0, user.GamesWon);
+        Assert.Equal(0, user.TotalScore);
+        _unitOfWorkMock.Verify(u => u.CommitTransactionAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task SubmitGuessAsync_UserUpdateFails_RollsBackTransaction()
+    {
+        var user = new AppUser { Id = "user-1", UserName = "oyuncu" };
+        var session = new GameSession
+        {
+            Id = Guid.NewGuid(),
+            UserId = "user-1",
+            Word = new Word { Id = 1, Text = "KALEM" },
+            Status = GameStatus.InProgress,
+            MaxAttempts = 6,
+            Guesses = new List<Guess>()
+        };
+
+        _sessionRepoMock
+            .Setup(r => r.GetWithDetailsAsync(session.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(session);
+
+        _userManagerMock
+            .Setup(u => u.FindByIdAsync("user-1"))
+            .ReturnsAsync(user);
+
+        _userManagerMock
+            .Setup(u => u.UpdateAsync(user))
+            .ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "DB Error" }));
+
+        var service = CreateService();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.SubmitGuessAsync("user-1", session.Id, new GuessRequestDto { GuessText = "KALEM" }));
+
+        _unitOfWorkMock.Verify(u => u.RollbackTransactionAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _unitOfWorkMock.Verify(u => u.CommitTransactionAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 }
