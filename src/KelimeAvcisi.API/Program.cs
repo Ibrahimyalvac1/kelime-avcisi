@@ -6,6 +6,7 @@ using KelimeAvcisi.DataAccess.Context;
 using KelimeAvcisi.DataAccess.Seed;
 using KelimeAvcisi.Entity.Entities;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -94,6 +95,14 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
+var forwardedHeadersOptions = new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+};
+forwardedHeadersOptions.KnownIPNetworks.Clear();
+forwardedHeadersOptions.KnownProxies.Clear();
+app.UseForwardedHeaders(forwardedHeadersOptions);
+
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 var swaggerEnabled = builder.Configuration.GetValue("Swagger:Enabled", true);
@@ -107,11 +116,17 @@ if (swaggerEnabled)
     });
 }
 
-app.UseHttpsRedirection();
+if (app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
+
 app.UseCors("FrontendCors");
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapGet("/health", () => Results.Ok(new { status = "healthy", timestampUtc = DateTime.UtcNow }))
+   .AllowAnonymous();
 
 if (!jwtOptions.IsSecretKeyValid(out var jwtValidationError))
 {

@@ -46,7 +46,14 @@ public static class DbSeeder
         var seedOptions = provider.GetRequiredService<IOptions<SeedOptions>>().Value;
         var logger = provider.GetRequiredService<ILoggerFactory>().CreateLogger("DbSeeder");
 
-        await context.Database.MigrateAsync(cancellationToken);
+        if (context.Database.IsSqlite())
+        {
+            await context.Database.MigrateAsync(cancellationToken);
+        }
+        else
+        {
+            await context.Database.EnsureCreatedAsync(cancellationToken);
+        }
 
         await EnsureRoleAsync(roleManager, "Admin");
         await EnsureRoleAsync(roleManager, "User");

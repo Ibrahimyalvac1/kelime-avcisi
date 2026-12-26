@@ -1,0 +1,16 @@
+.git/
+.vs/
+.vscode/
+**/bin/
+**/obj/
+frontend/
+assets/
+docs/
+tests/
+*.db
+*.sqlite
+*.user
+*.suo
+.env
+appsettings.Development.json
+src/KelimeAvcisi.API/appsettings.Development.json
