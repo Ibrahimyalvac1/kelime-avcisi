@@ -74,6 +74,25 @@ public class AuthService : IAuthService
         return GenerateTokenResponse(user, roles);
     }
 
+    public async Task<UserProfileDto> GetProfileAsync(string userId, CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByIdAsync(userId)
+            ?? throw new NotFoundException("Kullanıcı bulunamadı.");
+
+        var roles = await _userManager.GetRolesAsync(user);
+
+        return new UserProfileDto
+        {
+            UserId = user.Id,
+            UserName = user.UserName ?? string.Empty,
+            DisplayName = user.DisplayName,
+            TotalScore = user.TotalScore,
+            GamesPlayed = user.GamesPlayed,
+            GamesWon = user.GamesWon,
+            Roles = roles.ToList()
+        };
+    }
+
     private AuthResponseDto GenerateTokenResponse(AppUser user, IList<string> roles)
     {
         if (string.IsNullOrWhiteSpace(_jwtOptions.SecretKey) || _jwtOptions.SecretKey.Length < 32)

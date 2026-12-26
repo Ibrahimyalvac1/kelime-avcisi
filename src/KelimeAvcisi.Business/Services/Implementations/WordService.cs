@@ -9,11 +9,16 @@ namespace KelimeAvcisi.Business.Services.Implementations;
 public class WordService : IWordService
 {
     private readonly IGenericRepository<Word> _wordRepository;
+    private readonly IGenericRepository<GameSession> _sessionRepository;
     private readonly IWordEvaluator _wordEvaluator;
 
-    public WordService(IGenericRepository<Word> wordRepository, IWordEvaluator wordEvaluator)
+    public WordService(
+        IGenericRepository<Word> wordRepository,
+        IGenericRepository<GameSession> sessionRepository,
+        IWordEvaluator wordEvaluator)
     {
         _wordRepository = wordRepository;
+        _sessionRepository = sessionRepository;
         _wordEvaluator = wordEvaluator;
     }
 
@@ -59,5 +64,20 @@ public class WordService : IWordService
             Difficulty = word.Difficulty,
             IsActive = word.IsActive
         };
+    }
+
+    public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var word = await _wordRepository.GetByIdAsync(id, cancellationToken)
+            ?? throw new NotFoundException("Silinecek kelime bulunamadı.");
+
+        var hasSessions = await _sessionRepository.AnyAsync(gs => gs.WordId == id, cancellationToken);
+        if (hasSessions)
+        {
+            throw new ConflictException("Bu kelime geçmiş oyun oturumlarında kullanıldığı için silinemez.");
+        }
+
+        _wordRepository.Remove(word);
+        await _wordRepository.SaveChangesAsync(cancellationToken);
     }
 }

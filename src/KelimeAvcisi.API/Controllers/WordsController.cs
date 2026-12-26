@@ -36,4 +36,14 @@ public class WordsController : ControllerBase
         var created = await _wordService.CreateAsync(request, cancellationToken);
         return CreatedAtAction(nameof(GetAll), new { id = created.Id }, created);
     }
+
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        await _wordService.DeleteAsync(id, cancellationToken);
+        return NoContent();
+    }
 }

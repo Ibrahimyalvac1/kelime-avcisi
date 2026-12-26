@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using KelimeAvcisi.Business.DTOs.Auth;
 using KelimeAvcisi.Business.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -39,5 +40,18 @@ public class AuthController : ControllerBase
     {
         var response = await _authService.LoginAsync(request, cancellationToken);
         return Ok(response);
+    }
+
+    [HttpGet("me")]
+    [Authorize]
+    [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<UserProfileDto>> GetProfile(CancellationToken cancellationToken)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException("Kullanıcı kimliği doğrulanamadı.");
+
+        var profile = await _authService.GetProfileAsync(userId, cancellationToken);
+        return Ok(profile);
     }
 }

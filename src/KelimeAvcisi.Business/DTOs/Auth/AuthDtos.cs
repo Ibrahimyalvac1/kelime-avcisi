@@ -39,3 +39,14 @@ public class AuthResponseDto
     public string DisplayName { get; set; } = string.Empty;
     public IReadOnlyList<string> Roles { get; set; } = Array.Empty<string>();
 }
+
+public class UserProfileDto
+{
+    public string UserId { get; set; } = string.Empty;
+    public string UserName { get; set; } = string.Empty;
+    public string DisplayName { get; set; } = string.Empty;
+    public int TotalScore { get; set; }
+    public int GamesPlayed { get; set; }
+    public int GamesWon { get; set; }
+    public IReadOnlyList<string> Roles { get; set; } = Array.Empty<string>();
+}
