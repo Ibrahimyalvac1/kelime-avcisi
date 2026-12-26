@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/KelimeAvcisi.API/KelimeAvcisi.API.csproj" />
+    <Project Path="src/KelimeAvcisi.Business/KelimeAvcisi.Business.csproj" />
+    <Project Path="src/KelimeAvcisi.DataAccess/KelimeAvcisi.DataAccess.csproj" />
+    <Project Path="src/KelimeAvcisi.Entity/KelimeAvcisi.Entity.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/KelimeAvcisi.Tests/KelimeAvcisi.Tests.csproj" />
+  </Folder>
+</Solution>
