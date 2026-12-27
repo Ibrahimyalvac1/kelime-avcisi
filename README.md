@@ -1,9 +1,10 @@
 # Kelime Avcısı
 
-**Canlı Uygulama (Frontend):** https://kelime-avcisi-frontend.vercel.app  
-**Canlı API (Backend):** https://kelime-avcisi-knic.onrender.com  
-**API Sağlık Kontrolü:** https://kelime-avcisi-knic.onrender.com/health  
-**GitHub Deposu:** https://github.com/Ibrahimyalvac1/kelime-avcisi
+- **Canlı Uygulama (Frontend):** https://kelime-avcisi-frontend.vercel.app
+- **Canlı API (Backend):** https://kelime-avcisi-knic.onrender.com
+- **Canlı API / Swagger:** https://kelime-avcisi-knic.onrender.com/swagger
+- **API Sağlık Kontrolü:** https://kelime-avcisi-knic.onrender.com/health
+- **GitHub Deposu:** https://github.com/Ibrahimyalvac1/kelime-avcisi
 
 Kelime Avcısı; ASP.NET Core tabanlı çok katmanlı (N-Tier / Clean Architecture) RESTful API, PostgreSQL veritabanı ve modern web arayüzüyle geliştirilmiş, kullanıcı hesaplı ve zorluk seviyeli 5 harfli kelime tahmin oyunudur.
 
@@ -39,6 +40,8 @@ Kelime Avcısı; ASP.NET Core tabanlı çok katmanlı (N-Tier / Clean Architectu
 ---
 
 ## Veritabanı ER Diyagramı
+
+> Diyagramın ayrı dokümantasyon dosyası için bkz: [`docs/er-diagram.md`](./docs/er-diagram.md)
 
 ```mermaid
 erDiagram
@@ -139,6 +142,19 @@ dotnet run --project src/KelimeAvcisi.API
 > **Not:** Canlı ortamda Render ücretsiz planı 15 dakika hareketsizlik sonrası uyku moduna geçer. İlk istek yaklaşık 30–50 saniye sürebilir; sonrasında API anında yanıt verir.
 
 ---
+
+## Ekran Görüntüleri
+
+| Masaüstü Görünümü | Mobil (Responsive) Görünümü |
+| :---: | :---: |
+| ![Masaüstü Görünümü](./assets/masaüstü.png) | ![Mobil Görünümü](./assets/mobil.png) |
+
+---
+
+## Yapay Zeka Kullanım Beyanı
+
+Bu proje, Antigravity IDE üzerinde kurulan çoklu ajan (`AGENTS.md`, uzman ajanlar, kural ve skill dosyaları) iş akışı ile yapay zeka destekli olarak geliştirilmiştir. Mimari tasarım, veritabanı bağlantıları, güvenlik/CORS yapılandırması, canlı yayın (Render ve Vercel) süreçleri ve test adımları tarafımca incelenmiş, doğrulanmış ve gerekli yerlerde manuel olarak düzenlenmiştir.
+
 
 ## Lisans
 
